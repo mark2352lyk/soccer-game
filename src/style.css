@@ -1,0 +1,237 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+canvas {
+  display: block;
+}
+
+[hidden] { display: none !important; }
+
+#hud {
+  position: fixed;
+  top: max(16px, env(safe-area-inset-top));
+  left: max(16px, env(safe-area-inset-left));
+  pointer-events: none;
+  user-select: none;
+  text-align: center;
+  color: white;
+  font: 700 12px/1.2 system-ui, sans-serif;
+}
+
+.scoreboard {
+  display: flex;
+  align-items: center;
+  background: #101d2af2;
+  border-radius: 8px;
+  box-shadow: 0 3px 10px #061b2340;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  transition: opacity 100ms;
+}
+
+.near-player .scoreboard { opacity: 0.12; }
+
+#pass-pointer {
+  position: fixed;
+  width: 16px;
+  height: 18px;
+  background: #96ffeb;
+  clip-path: polygon(0 0, 100% 50%, 0 100%, 25% 50%);
+  pointer-events: none;
+}
+
+.team {
+  min-width: 48px;
+  padding: 11px 8px;
+  background: #ffffff0d;
+}
+
+.home { border-left: 5px solid #ff5656; }
+.away { border-right: 5px solid #63baff; }
+.scoreboard strong { min-width: 33px; padding: 0 5px; font-size: 20px; }
+.divider { color: #9eb2c6; }
+
+.goal-banner {
+  width: fit-content;
+  margin: 5px auto 0;
+  padding: 7px 22px;
+  border-radius: 6px;
+  color: #142219;
+  background: #fbe274;
+  box-shadow: 0 2px 8px #061b2333;
+}
+
+/* 모든 슛의 강도는 하단에서 네 칸으로 확인한다. */
+#shot-meter {
+  position: fixed;
+  left: max(24px, 3vw);
+  bottom: max(24px, 5vh);
+  width: clamp(150px, 14vw, 220px);
+  height: 8px;
+  background: #101b23cf;
+  border-radius: 1px;
+  box-shadow: 0 0 0 1px #061018b3, 0 1px 4px #07191166;
+  pointer-events: none;
+}
+
+#shot-meter:not(.timing)::before,
+#shot-meter:not(.timing)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+#shot-meter:not(.timing)::before {
+  background: linear-gradient(90deg, #6afa8d, #d4f659 48%, #ffb733 77%, #ff5340);
+  clip-path: inset(0 calc(100% - var(--progress)) 0 0);
+}
+
+#shot-meter:not(.timing)::after {
+  background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), #101b23 calc(25% - 1px) 25%);
+}
+
+/* FD는 판정에 쓰는 녹색 범위를 그대로 그린다. */
+#shot-meter.timing {
+  top: clamp(14px, var(--y), 100% - 8px);
+  left: clamp(72px, var(--x), 100% - 72px);
+  bottom: auto;
+  transform: translate(-50%, -100%);
+  width: clamp(86px, 8vw, 128px);
+  height: clamp(5px, 0.5vw, 7px);
+  background: linear-gradient(90deg,
+    #f3433e, #ffad25 43%, #ffe04d var(--green-start),
+    #36f45b var(--green-start) var(--green-end),
+    #ffbd2b var(--green-end), #f44238);
+}
+
+#shot-meter.timing::after {
+  content: '';
+  position: absolute;
+  left: var(--progress);
+  top: -2px;
+  bottom: -2px;
+  width: 3px;
+  transform: translateX(-50%);
+  background: white;
+  box-shadow: 0 0 2px #061018;
+}
+
+#shot-meter.timing[data-result="perfect"] { background: #36f45b; }
+#shot-meter.timing[data-result="early"],
+#shot-meter.timing[data-result="late"],
+#shot-meter.timing[data-result="miss"] { background: #ff5545; }
+
+#restart-banner {
+  position: fixed;
+  bottom: 52px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 28px);
+  padding: 12px 18px;
+  border: 1px solid #ffffff25;
+  border-radius: 8px;
+  background: #102323ed;
+  color: #effff9;
+  font: 600 13px/1.5 system-ui, sans-serif;
+  text-align: center;
+  pointer-events: none;
+}
+
+#pause-hint {
+  position: fixed;
+  right: 18px;
+  bottom: 16px;
+  padding: 7px 11px;
+  color: #f4fff4;
+  background: #122526ca;
+  border: 1px solid #ffffff26;
+  border-radius: 6px;
+  font: 500 12px/1.4 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.menu-open #hud,
+.menu-open #shot-meter,
+.menu-open #pass-pointer,
+.menu-open #restart-banner,
+.menu-open #pause-hint { visibility: hidden; }
+
+button { -webkit-tap-highlight-color: transparent; }
+button:focus-visible { outline: 3px solid #b7f873; outline-offset: 4px; }
+
+#game-menu {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  align-items: center;
+  padding: clamp(24px, 6vw, 88px);
+  color: #f5f6f0;
+  background: linear-gradient(90deg, #071a19f5 0%, #071a19e8 32%, #071a1966 75%, #071a1930);
+  font: 400 15px/1.6 system-ui, "Malgun Gothic", sans-serif;
+}
+
+.menu-card { width: min(610px, 100%); }
+.menu-eyebrow { color: #b5e88a; font-size: 12px; font-weight: 750; letter-spacing: 0.17em; }
+.menu-home h1 { margin: 8px 0 22px; font-size: clamp(40px, 5.8vw, 76px); line-height: 1.15; letter-spacing: -0.065em; font-weight: 800; }
+.menu-description { color: #c9d7cd; font-size: clamp(16px, 1.5vw, 21px); line-height: 1.7; }
+.menu-actions { display: grid; gap: 12px; width: min(310px, 100%); margin-top: 36px; }
+.menu-help { margin-top: 26px; color: #a8bdb4; font-size: 12px; line-height: 1.9; }
+#game-menu button { font: inherit; cursor: pointer; }
+.button-primary,
+.button-secondary { border-radius: 7px; padding: 13px 20px; font-weight: 750 !important; border: 1px solid transparent; text-align: center; }
+.button-primary { color: #11251d; background: #b6ee82; box-shadow: 0 4px 18px #07131133; }
+.button-primary:hover { background: #c8fa98; }
+.button-primary span { float: right; font-size: 23px; line-height: 24px; }
+.button-secondary { background: #ffffff09; border-color: #bed4c73a; color: #e3ebe5; }
+.button-secondary:hover { background: #ffffff14; }
+.button-text { border: none; padding: 8px 0; color: #c6dbd0; background: transparent; font-size: 13px !important; }
+.button-text:hover { color: #b6ee82; }
+.menu-scene-label { position: absolute; right: 6vw; bottom: 36px; display: flex; align-items: center; gap: 10px; color: #edf7ef; font-weight: 600; font-size: 13px; }
+.menu-scene-label span { margin: 0 8px; color: #a6bbb0; font-size: 11px; }
+.menu-scene-label i { width: 9px; height: 9px; border-radius: 50%; background: #ff4d62; }
+.menu-scene-label i:last-child { background: #659aff; }
+.menu-settings { display: flex; flex-direction: column; padding: 22px 28px; background: #0c2221f5; border: 1px solid #ffffff1c; border-radius: 14px; max-height: calc(100dvh - clamp(40px, 12vw, 176px)); overflow: auto; box-shadow: 0 20px 60px #04131066; }
+.settings-heading,
+.settings-description,
+.binding-status,
+.combo-guide,
+.settings-footer { flex-shrink: 0; }
+.settings-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.settings-heading h2 { margin-top: 3px; font-size: 27px; letter-spacing: -0.055em; }
+.settings-description { margin: 11px 0 15px; font-size: 12px; color: #a6bcb1; }
+.binding-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; min-height: 0; overflow-y: auto; padding-right: 4px; }
+.binding-row { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #ffffff0d; font-size: 12px; }
+#game-menu .binding-key { flex-shrink: 0; min-width: 52px; padding: 3px 8px; color: #f2f8f1; border: 1px solid #b9d6c335; border-radius: 5px; background: #ffffff08; font-size: 12px; font-weight: 650; }
+#game-menu .binding-key.listening { background: #b6ee82; color: #12251b; border-color: #b6ee82; }
+.binding-status { min-height: 22px; margin: 12px 0 7px; font-size: 12px; color: #c7e2ab; }
+.combo-guide { padding-top: 11px; border-top: 1px solid #ffffff12; color: #a6bcb1; font-size: 11px; line-height: 1.9; }
+.settings-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 20px; }
+.settings-footer .button-primary { padding: 9px 18px; font-size: 13px !important; }
+
+@media (max-width: 580px) {
+  #game-menu { padding: 20px; }
+  .menu-settings { padding: 20px; }
+  .binding-grid { grid-template-columns: 1fr; }
+  .menu-scene-label { display: none; }
+  .binding-row { font-size: 12px; }
+  #restart-banner { bottom: 54px; font-size: 12px; width: max-content; }
+}
+
+@media (max-height: 540px) {
+  .menu-home h1 { margin-bottom: 12px; font-size: 40px; }
+  .menu-actions { margin-top: 18px; }
+  .menu-help { margin-top: 14px; }
+  .menu-card { max-height: calc(100dvh - 36px); overflow: auto; }
+}
